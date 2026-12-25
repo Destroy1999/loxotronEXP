@@ -107,7 +107,6 @@
     flex-shrink: 0;
   }
 
-  /* Ник выбывшего: обрезка с ..., при наведении раскрытие */
   .elim-name {
     flex: 1;
     min-width: 0;
@@ -182,7 +181,6 @@
     max-width: 100%;
   }
 
-  /* ===== Надпись над колесом ===== */
   .wheel-title {
     font-size: 30px;
     font-weight: 800;
@@ -259,7 +257,6 @@
     backface-visibility: hidden;
   }
 
-  /* Звезда: классическая пятиконечная с острыми углами */
   .hub-star {
     width: 62px;
     height: 62px;
@@ -449,7 +446,33 @@
   #addAllBtn:hover:not(:disabled) { background: rgba(245,197,66,0.1); border-color: #f5c542; }
   #addAllBtn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  /* ===== Строки списка игроков из API ===== */
+  /* ===== Блок распознавания с фото ===== */
+  .photo-btn {
+    width: 100%;
+    padding: 9px 0;
+    background: rgba(245,197,66,0.12);
+    border: 1px solid rgba(245,197,66,0.4);
+    border-radius: 8px;
+    color: #f5c542;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    margin-top: 14px;
+  }
+  .photo-btn:hover:not(:disabled) { background: #f5c542; color: #141416; }
+  .photo-btn:disabled { opacity: 0.45; cursor: wait; }
+  #ocrStatus {
+    font-size: 12px;
+    color: #6a6a74;
+    text-align: center;
+    padding: 8px 0 0;
+    line-height: 1.5;
+  }
+  #ocrStatus.ok { color: #7dd88a; }
+  #ocrStatus.err { color: #ff8f8f; }
+
   .api-row {
     display: flex;
     justify-content: space-between;
@@ -566,17 +589,13 @@
     to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
   }
 
-  /* ===== АДАПТИВ (база колеса 580px) ===== */
+  /* ===== АДАПТИВ ===== */
   @media (max-width: 1400px) {
     .wheel-container { width: 500px; height: 500px; }
     .wheel-title { font-size: 26px; }
     .center-hub { width: 94px; height: 94px; }
     .hub-star { width: 55px; height: 55px; }
-    .pointer {
-      border-left-width: 17px;
-      border-right-width: 17px;
-      border-top-width: 36px;
-    }
+    .pointer { border-left-width: 17px; border-right-width: 17px; border-top-width: 36px; }
   }
 
   @media (max-width: 1200px) {
@@ -584,11 +603,7 @@
     .wheel-title { font-size: 23px; }
     .center-hub { width: 84px; height: 84px; }
     .hub-star { width: 50px; height: 50px; }
-    .pointer {
-      border-left-width: 15px;
-      border-right-width: 15px;
-      border-top-width: 32px;
-    }
+    .pointer { border-left-width: 15px; border-right-width: 15px; border-top-width: 32px; }
     #result .win-name { max-width: 400px; }
   }
 
@@ -612,12 +627,7 @@
     .wheel-title { font-size: 18px; letter-spacing: 2px; }
     .center-hub { width: 68px; height: 68px; }
     .hub-star { width: 40px; height: 40px; }
-    .pointer {
-      border-left-width: 13px;
-      border-right-width: 13px;
-      border-top-width: 28px;
-      top: -6px;
-    }
+    .pointer { border-left-width: 13px; border-right-width: 13px; border-top-width: 28px; top: -6px; }
     button.round-btn { padding: 12px 24px; font-size: 14px; }
     .mode-label { font-size: 12px; }
     #result { font-size: 17px; }
@@ -632,12 +642,7 @@
     .wheel-title { font-size: 15px; letter-spacing: 1px; margin-bottom: 12px; }
     .center-hub { width: 58px; height: 58px; }
     .hub-star { width: 34px; height: 34px; }
-    .pointer {
-      border-left-width: 11px;
-      border-right-width: 11px;
-      border-top-width: 24px;
-      top: -5px;
-    }
+    .pointer { border-left-width: 11px; border-right-width: 11px; border-top-width: 24px; top: -5px; }
     .btn-row { margin-top: 22px; gap: 8px; }
     button.round-btn { padding: 11px 18px; font-size: 13px; letter-spacing: 0.5px; }
     #spinBtn { padding: 11px 22px; }
@@ -679,7 +684,6 @@
 
   <!-- Центр: колесо -->
   <div class="wheel-zone">
-    <!-- Надпись над колесом -->
     <div class="wheel-title">Лохотрон 3000 <span class="exp">[EXP]</span></div>
 
     <div class="wheel-container">
@@ -688,7 +692,6 @@
       <div class="center-hub">
         <svg class="hub-star" viewBox="0 0 100 100" aria-label="Звезда победителя" role="img">
           <defs>
-            <!-- Металлический градиент для объёма -->
             <linearGradient id="starGrad" x1="20%" y1="10%" x2="80%" y2="90%">
               <stop offset="0%"  stop-color="#ffffff" stop-opacity="0.98"/>
               <stop offset="30%" stop-color="#e8e8ea" stop-opacity="0.85"/>
@@ -696,8 +699,6 @@
               <stop offset="100%" stop-color="#3a3a42" stop-opacity="0.95"/>
             </linearGradient>
           </defs>
-          <!-- Классическая пятиконечная звезда: острые лучи и острые впадины,
-               контур без скругления углов (miter) -->
           <polygon
             points="50,4 61.2,36.6 95.6,37.2 68.1,57.9 78.2,90.8 50,71 21.8,90.8 31.9,57.9 4.4,37.2 38.8,36.6"
             fill="url(#starGrad)"
@@ -709,7 +710,6 @@
       </div>
     </div>
 
-    <!-- Переключатель режима -->
     <div class="mode-switch">
       <span class="mode-label" id="labelWin">🏆 Один победитель</span>
       <label class="switch">
@@ -737,6 +737,11 @@
       <button id="addBtn" title="Добавить">+</button>
     </div>
     <div class="items-list" id="itemsList"></div>
+
+    <!-- OCR: фото → ники в участники -->
+    <input type="file" id="ocrFile" accept="image/*" hidden>
+    <button id="photoBtn" class="photo-btn">📷 Выбрать фото</button>
+    <div id="ocrStatus">Скриншот со списком игроков → ники в участники.<br>Можно также вставить фото через Ctrl+V.</div>
   </div>
 
   <!-- Панель: игроки гильдии из API ruru.gg -->
@@ -770,9 +775,9 @@ let autoMode = false;
 let autoTimer = null;
 
 // ===== ЦВЕТА КОЛЕСА (ВСЕГО 2) =====
-const COLOR_DARK  = '#2a2a30';   // чётные сектора (0, 2, 4...)
-const COLOR_LIGHT = '#4a4a52';   // нечётные сектора (1, 3, 5...)
-const ACCENT = '#f5c542';        // золотой — сектор победителя и акценты
+const COLOR_DARK  = '#2a2a30';
+const COLOR_LIGHT = '#4a4a52';
+const ACCENT = '#f5c542';
 
 function sectorColor(i, n) {
   if (n === 1) return ACCENT;
@@ -805,15 +810,20 @@ const apiSearch = document.getElementById('apiSearch');
 const reloadApiBtn = document.getElementById('reloadApiBtn');
 const addAllBtn = document.getElementById('addAllBtn');
 
+// Элементы OCR-блока
+const photoBtn = document.getElementById('photoBtn');
+const ocrFile = document.getElementById('ocrFile');
+const ocrStatus = document.getElementById('ocrStatus');
+
 let rotation = 0;
 let spinning = false;
 let angularVelocity = 0;
 let friction = 0.985;
 let lastTickSector = -1;
 
-const RESULT_DELAY = 1000;    // пауза после остановки перед результатом (мс)
+const RESULT_DELAY = 1000;
 const STOP_THRESHOLD = 0.0006;
-const SLOWDOWN_AT = 0.02;     // порог включения мягкого торможения
+const SLOWDOWN_AT = 0.02;
 const BRAKE_FRICTION = 0.965;
 
 let pendingStop = null;
@@ -830,7 +840,6 @@ const GUILD_API_URL = 'https://ruru.gg/api/guilds/BIdQUtl0PNf';
 let allPlayers = [];
 let apiLoading = false;
 
-// ===== Парсер: точная структура ruru.gg =====
 // Берём ТОЛЬКО json.members[].name, отсекая тех, у кого stale === true
 function extractNamesRuru(payload) {
   if (!payload || !Array.isArray(payload.members)) return [];
@@ -840,7 +849,7 @@ function extractNamesRuru(payload) {
     .map(player => player.name)
     .filter(name => typeof name === 'string' && name.trim().length > 0)
     .map(name => name.trim())
-    .filter((name, i, arr) => arr.indexOf(name) === i); // убираем дубли
+    .filter((name, i, arr) => arr.indexOf(name) === i);
 }
 
 async function loadGuildPlayers() {
@@ -912,7 +921,7 @@ function renderApiList() {
     btn.title = already ? 'Уже в списке участников' : 'Добавить в участники';
     btn.addEventListener('click', () => {
       addFromApi(name);
-      renderApiList(); // обновить состояние кнопок
+      renderApiList();
     });
 
     row.appendChild(span);
@@ -949,6 +958,227 @@ apiSearch.addEventListener('input', renderApiList);
 reloadApiBtn.addEventListener('click', loadGuildPlayers);
 addAllBtn.addEventListener('click', addAllFromApi);
 
+// ===== OCR: ники с фото → участники =====
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm';
+const HF = 'https://huggingface.co/PaddlePaddle/';
+const DET = { repo: 'PP-OCRv5_mobile_det_onnx', name: 'PP-OCRv5_mobile_det' };
+const REC = { repo: 'cyrillic_PP-OCRv5_mobile_rec_onnx', name: 'cyrillic_PP-OCRv5_mobile_rec' };
+
+const OCR_MAXSIDE = 4096;   // потолок по длинной стороне кадра
+const OCR_MAXAREA = 16e6;   // потолок по площади
+const OCR_SCALE = 3;        // фиксированный масштаб увеличения
+
+let ppocr = null;
+let ocrBusy = false;
+
+function ocrMsg(text, cls) {
+  ocrStatus.textContent = text;
+  ocrStatus.className = cls || '';
+}
+
+// Двойники латиница↔кириллица: чиним путаницу движка
+const UNIQ_CYR = 'бвгджзийлмфцчшщъыэюяё';
+const UNIQ_LAT = 'dfgijlnqrstvwz';
+const TO_LAT = { 'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','ь':'b',
+  'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','У':'Y','Х':'X','Ь':'b' };
+const TO_CYR = { 'a':'а','e':'е','o':'о','c':'с','y':'у','x':'х','k':'к','m':'м','p':'р','u':'у','b':'ь',
+  'A':'А','B':'В','E':'Е','K':'К','M':'М','H':'Н','O':'О','P':'Р','C':'С','T':'Т','U':'У','X':'Х' };
+
+function toCyr(s) { return [...s].map(c => TO_CYR[c] || c).join(''); }
+function toLat(s) { return [...s].map(c => TO_LAT[c] || c).join(''); }
+
+function fixAlphabet(line) {
+  const lineHasCyr = [...line.toLowerCase()].some(ch => UNIQ_CYR.includes(ch));
+  return line.split(/(\s+)/).map(w => {
+    if (!w.trim()) return w;
+    const low = w.toLowerCase();
+    for (const ch of low) {
+      if (UNIQ_CYR.includes(ch)) return toCyr(w);
+      if (UNIQ_LAT.includes(ch)) return toLat(w);
+    }
+    return lineHasCyr ? toCyr(w) : toLat(w);
+  }).join('');
+}
+
+// Мусорный фильтр: строка без минимум трёх букв — не ник
+function isGarbage(s) {
+  const letters = s.replace(/[^A-Za-zА-Яа-яЁё]/g, '');
+  return letters.length < 3;
+}
+
+// Типовые опечатки движка
+const ALIAS = { 'Frs': 'Fps' };
+
+// Сборка несжатого tar из файлов Hugging Face (SDK ждёт именно tar)
+function tarEntry(name, data) {
+  const h = new Uint8Array(512);
+  const put = (off, s) => { for (let i = 0; i < s.length; i++) h[off + i] = s.charCodeAt(i); };
+  const oct = (n, l) => { let s = n.toString(8); while (s.length < l - 1) s = '0' + s; return s + '\0'; };
+  for (let i = 0; i < name.length && i < 100; i++) h[i] = name.charCodeAt(i);
+  put(100, '0000644\0');
+  put(108, '0000000\0');
+  put(116, '0000000\0');
+  put(124, oct(data.length, 12));
+  put(136, oct(Math.floor(Date.now() / 1000), 12));
+  h[156] = 0x30;
+  put(257, 'ustar\0'); put(263, '00');
+  put(148, '        ');
+  let sum = 0; for (let i = 0; i < 512; i++) sum += h[i];
+  put(148, oct(sum, 7));
+  const pad = (512 - (data.length % 512)) % 512;
+  const out = new Uint8Array(512 + data.length + pad);
+  out.set(h, 0); out.set(data, 512);
+  return out;
+}
+
+async function getModelTar(spec) {
+  try {
+    if ('caches' in window) {
+      const c = await caches.open('ocr-models-v1');
+      const hit = await c.match('/models/' + spec.name + '.tar');
+      if (hit) { ocrMsg('Модели взяты из кэша.'); return URL.createObjectURL(await hit.blob()); }
+    }
+  } catch (e) {}
+
+  const parts = [];
+  for (const fn of ['inference.onnx', 'inference.yml']) {
+    ocrMsg('Скачивание модели ' + spec.name + '/' + fn + ' (первый раз ~10 МБ)...');
+    const r = await fetch(HF + spec.repo + '/resolve/main/' + fn, { mode: 'cors' });
+    if (!r.ok) throw new Error('HTTP ' + r.status + ' при скачивании ' + fn);
+    parts.push(tarEntry(fn, new Uint8Array(await r.arrayBuffer())));
+  }
+  parts.push(new Uint8Array(1024));
+  const blob = new Blob(parts, { type: 'application/x-tar' });
+  try {
+    if ('caches' in window) {
+      const c = await caches.open('ocr-models-v1');
+      await c.put('/models/' + spec.name + '.tar', new Response(blob));
+    }
+  } catch (e) {}
+  return URL.createObjectURL(blob);
+}
+
+async function initEngine() {
+  if (ppocr) return true;
+  ocrMsg('Загрузка SDK PP-OCR...');
+  let sdk;
+  try {
+    sdk = await import(SDK_URL);
+  } catch (e) {
+    throw new Error('SDK не загрузился: ' + e.message);
+  }
+  const det = await getModelTar(DET);
+  const rec = await getModelTar(REC);
+  ocrMsg('Инициализация движка...');
+  ppocr = await sdk.PaddleOCR.create({
+    textDetectionModelName: DET.name,
+    textDetectionModelAsset: { url: det },
+    textRecognitionModelName: REC.name,
+    textRecognitionModelAsset: { url: rec },
+    ortOptions: { backend: 'auto' }
+  });
+  return true;
+}
+
+// Распознавание: кадр с потолками размера, возврат строк текста
+async function ocrRecognize(im) {
+  let sc = Math.min(OCR_SCALE, OCR_MAXSIDE / Math.max(im.width, im.height));
+  sc = Math.min(sc, Math.sqrt(OCR_MAXAREA / (im.width * im.height)));
+  sc = Math.max(1, sc);
+
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(im.width * sc));
+  c.height = Math.max(1, Math.round(im.height * sc));
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(im, 0, 0, c.width, c.height);
+
+  const [res] = await ppocr.predict(c);
+  const items = (res && res.items) ? res.items.filter(i => i.text && !isGarbage(i.text)) : [];
+  return items.map(i => {
+    const t = fixAlphabet(i.text).trim();
+    return ALIAS[t] || t;
+  });
+}
+
+// Строка → ник: только буквы/цифры/_-., длина 2–30, отсекаем даты и числа
+function lineToNick(line) {
+  const s = line.trim();
+  if (!s || s.length < 2 || s.length > 30) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return null;   // даты
+  if (/^\d+$/.test(s)) return null;                 // числа
+  if (!/^[\p{L}\p{N}_\-\.]+$/u.test(s)) return null;
+  return s;
+}
+
+async function handlePhotoFile(file) {
+  if (!file || !file.type.startsWith('image/') || ocrBusy) return;
+  ocrBusy = true;
+  photoBtn.disabled = true;
+
+  try {
+    ocrMsg('Загружаю фото...');
+    const im = await new Promise((ok, bad) => {
+      const image = new Image();
+      image.onload = () => ok(image);
+      image.onerror = () => bad(new Error('не удалось открыть изображение'));
+      image.src = URL.createObjectURL(file);
+    });
+
+    ocrMsg('Запуск движка (первый раз скачаются модели, ~10 МБ)...');
+    if (!await initEngine()) throw new Error('движок не запустился');
+
+    ocrMsg('Распознавание...');
+    const lines = await ocrRecognize(im);
+
+    const seen = new Set();
+    const nicks = [];
+    for (const line of lines) {
+      const n = lineToNick(line);
+      if (n && !seen.has(n)) { seen.add(n); nicks.push(n); }
+    }
+
+    if (nicks.length === 0) {
+      ocrMsg('Ников на фото не нашлось. Попробуйте более чёткий скриншот.', 'err');
+    } else {
+      let added = 0;
+      for (const n of nicks) {
+        if (!activeItems.includes(n)) {
+          activeItems.push(n);
+          defaultItems.push(n);
+          added++;
+        }
+      }
+      renderList();
+      renderApiList();
+      ocrMsg('Распознано ников: ' + nicks.length + ', добавлено в участники: ' + added, 'ok');
+    }
+  } catch (e) {
+    ocrMsg('Ошибка: ' + e.message, 'err');
+  } finally {
+    ocrBusy = false;
+    photoBtn.disabled = false;
+  }
+}
+
+photoBtn.addEventListener('click', () => ocrFile.click());
+ocrFile.addEventListener('change', e => {
+  handlePhotoFile(e.target.files[0]);
+  e.target.value = '';
+});
+// Вставка из буфера и перетаскивание файла на страницу
+document.addEventListener('paste', e => {
+  const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
+  if (it) handlePhotoFile(it.getAsFile());
+});
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) handlePhotoFile(f);
+});
+
 // ===== Переключатель режима =====
 function applyMode() {
   mode = modeToggle.checked ? 'elim' : 'win';
@@ -958,7 +1188,6 @@ function applyMode() {
     ? 'Один прокрут: выпавший — победитель, остальные вылетают'
     : 'Каждый прокрут — один выбывает';
 
-  // Кнопка авто-режима нужна только в режиме "На вылет"
   autoBtn.style.display = (mode === 'elim') ? '' : 'none';
   if (mode === 'win' && autoMode) stopAutoMode(false);
 
@@ -1027,14 +1256,13 @@ function drawWheel() {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Ник пишется вдоль спицы, от центра к краю
     const mid = start + sectorAngle / 2;
     const d = innerR * 0.55;
 
     ctx.save();
     ctx.translate(cx + Math.cos(mid) * d, cy + Math.sin(mid) * d);
     ctx.rotate(mid);
-    if (Math.cos(mid) < 0) ctx.rotate(Math.PI); // не вверх ногами на левой половине
+    if (Math.cos(mid) < 0) ctx.rotate(Math.PI);
 
     ctx.fillStyle = '#d8d8de';
     ctx.font = 'bold ' + Math.max(20, 34 - n) + 'px Segoe UI';
@@ -1117,8 +1345,6 @@ function onSpinStop() {
   setTimeout(() => canvas.classList.remove('buzz'), 400);
 
   if (mode === 'win') {
-    // Режим "Один победитель": выпавший забирает победу,
-    // все остальные разом уходят в список выбывших
     const winner = activeItems[idx];
     const losers = [];
 
@@ -1144,7 +1370,6 @@ function onSpinStop() {
     winnerBanner.classList.add('show');
     launchConfetti(true);
   } else {
-    // Режим "На вылет"
     const loser = activeItems[idx];
     eliminated.push({ name: loser, round: round });
     activeItems.splice(idx, 1);
@@ -1154,7 +1379,7 @@ function onSpinStop() {
 
     if (activeItems.length === 1) {
       resultEl.innerHTML =
-        '<div class="out">💥 Вылетel: ' + escapeHtml(loser) + '</div>' +
+        '<div class="out">💥 Вылетел: ' + escapeHtml(loser) + '</div>' +
         '<div class="win">🏆 Победитель: <span class="win-name" title="' + escapeHtml(activeItems[0]) + '">' +
           escapeHtml(activeItems[0]) + '</span>!</div>';
       winnerBanner.innerHTML =
@@ -1165,7 +1390,7 @@ function onSpinStop() {
     } else {
       resultEl.innerHTML =
         '<div class="round">Раунд ' + round + ' из ' + (defaultItems.length - 1) + '</div>' +
-        '<div class="out">💥 Вылетel: <span class="win-name" style="font-size:inherit;color:inherit;text-shadow:inherit" title="' + escapeHtml(loser) + '">' +
+        '<div class="out">💥 Вылетел: <span class="win-name" style="font-size:inherit;color:inherit;text-shadow:inherit" title="' + escapeHtml(loser) + '">' +
           escapeHtml(loser) + '</span></div>';
       launchConfetti(false);
     }
@@ -1334,7 +1559,7 @@ applyMode();
 renderList();
 renderElimList();
 animate();
-loadGuildPlayers(); // тянем свежий состав гильдии сразу при открытии через Live Server
+loadGuildPlayers(); // свежий состав гильдии при открытии через Live Server
 </script>
 </body>
 </html>
