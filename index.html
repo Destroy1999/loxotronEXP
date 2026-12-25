@@ -830,62 +830,17 @@ const GUILD_API_URL = 'https://ruru.gg/api/guilds/BIdQUtl0PNf';
 let allPlayers = [];
 let apiLoading = false;
 
-// Всеядный парсер: обходит JSON любой вложенности и собирает только ники игроков.
-// Отсекает: название гильдии (EXP), даты, UUID, цифровые ID и прочий мусор.
+// ===== Парсер: точная структура ruru.gg =====
+// Берём ТОЛЬКО json.members[].name, отсекая тех, у кого stale === true
 function extractNamesRuru(payload) {
-  const found = new Set();
-  const NAME_KEYS = ['name', 'nickname', 'nick', 'player', 'playerName', 'character', 'charName', 'title'];
-  const SKIP_KEYS = ['guild', 'server', 'description', 'icon', 'image', 'url', 'href', 'id', 'uid', 'uuid'];
+  if (!payload || !Array.isArray(payload.members)) return [];
 
-  // Чёрный список: названия гильдии и прочий мусор, который не должен попадать в колесо
-  const BLACKLIST = new Set(['EXP', 'ЕХР', 'exp', 'Exp']);
-
-  const clean = s => String(s).replace(/<[^>]*>/g, '').trim();
-
-  // Проверка: похоже ли значение на ник?
-  function isValidNick(str) {
-    if (!str || str.length < 2 || str.length > 30) return false;
-    if (BLACKLIST.has(str) || BLACKLIST.has(str.toUpperCase())) return false;
-    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return false;                                      // даты
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str)) return false; // UUID
-    if (/^\d+$/.test(str)) return false;                                                   // цифровые ID
-    return /^[\p{L}\p{N}_\-\.]+$/u.test(str);                                              // буквы, цифры, _ - .
-  }
-
-  function walk(node, depth) {
-    if (depth > 6 || node == null) return;
-
-    if (typeof node === 'string') {
-      const v = clean(node);
-      if (isValidNick(v)) found.add(v);
-      return;
-    }
-
-    if (Array.isArray(node)) {
-      node.forEach(item => walk(item, depth + 1));
-      return;
-    }
-
-    if (typeof node === 'object') {
-      // Если объект похож на участника (есть поле с ником) — берём именно ник
-      for (const key of NAME_KEYS) {
-        if (typeof node[key] === 'string') {
-          const v = clean(node[key]);
-          if (isValidNick(v)) {
-            found.add(v);
-            return; // нашли ник в приоритетном поле — дальше не идём по этому объекту
-          }
-        }
-      }
-      for (const key in node) {
-        if (SKIP_KEYS.includes(key)) continue;
-        walk(node[key], depth + 1);
-      }
-    }
-  }
-
-  walk(payload, 0);
-  return [...found];
+  return payload.members
+    .filter(player => player && player.stale !== true)
+    .map(player => player.name)
+    .filter(name => typeof name === 'string' && name.trim().length > 0)
+    .map(name => name.trim())
+    .filter((name, i, arr) => arr.indexOf(name) === i); // убираем дубли
 }
 
 async function loadGuildPlayers() {
@@ -893,7 +848,7 @@ async function loadGuildPlayers() {
   apiLoading = true;
   reloadApiBtn.disabled = true;
   addAllBtn.disabled = true;
-  apiList.innerHTML = '<div class="api-status">Загружаю список с ruru.gg...</div>';
+  apiList.innerHTML = '<div class="api-status">Загружаю свежий список с ruru.gg...</div>';
   apiCounter.textContent = 'Загрузка...';
 
   try {
@@ -901,13 +856,14 @@ async function loadGuildPlayers() {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const payload = await res.json();
 
+    const total = Array.isArray(payload.members) ? payload.members.length : 0;
     allPlayers = extractNamesRuru(payload);
 
     if (allPlayers.length === 0) {
-      apiList.innerHTML = '<div class="api-status err">Ответ получен, но ники не распознаны. Открой эндпоинт в браузере и скинь мне первые строки JSON — поправлю парсер точно.</div>';
-      apiCounter.textContent = 'Игроков не найдено';
+      apiList.innerHTML = '<div class="api-status err">Активных игроков не найдено — возможно, все со статусом stale. Нажми ⟳ позже или проверь страницу гильдии на ruru.gg.</div>';
+      apiCounter.textContent = 'Активных игроков: 0';
     } else {
-      apiCounter.textContent = 'Игроков в гильдии: ' + allPlayers.length;
+      apiCounter.textContent = 'Активных игроков: ' + allPlayers.length + ' (всего в ГИ: ' + total + ')';
       renderApiList();
     }
   } catch (err) {
@@ -1198,7 +1154,7 @@ function onSpinStop() {
 
     if (activeItems.length === 1) {
       resultEl.innerHTML =
-        '<div class="out">💥 Вылетел: ' + escapeHtml(loser) + '</div>' +
+        '<div class="out">💥 Вылетel: ' + escapeHtml(loser) + '</div>' +
         '<div class="win">🏆 Победитель: <span class="win-name" title="' + escapeHtml(activeItems[0]) + '">' +
           escapeHtml(activeItems[0]) + '</span>!</div>';
       winnerBanner.innerHTML =
@@ -1209,7 +1165,7 @@ function onSpinStop() {
     } else {
       resultEl.innerHTML =
         '<div class="round">Раунд ' + round + ' из ' + (defaultItems.length - 1) + '</div>' +
-        '<div class="out">💥 Вылетел: <span class="win-name" style="font-size:inherit;color:inherit;text-shadow:inherit" title="' + escapeHtml(loser) + '">' +
+        '<div class="out">💥 Вылетel: <span class="win-name" style="font-size:inherit;color:inherit;text-shadow:inherit" title="' + escapeHtml(loser) + '">' +
           escapeHtml(loser) + '</span></div>';
       launchConfetti(false);
     }
@@ -1378,7 +1334,7 @@ applyMode();
 renderList();
 renderElimList();
 animate();
-loadGuildPlayers(); // тянем список гильдии сразу при открытии через Live Server
+loadGuildPlayers(); // тянем свежий состав гильдии сразу при открытии через Live Server
 </script>
 </body>
 </html>
