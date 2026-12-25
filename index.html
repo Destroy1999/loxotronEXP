@@ -870,6 +870,16 @@ let allPlayers = [];
 let apiLoading = false;
 
 // Берём ТОЛЬКО json.members[].name, отсекая тех, у кого stale === true
+// Сортировка: сначала кириллица А-Я, потом латиница A-Z
+function compareNicks(a, b) {
+  const chA = a.charAt(0).toLowerCase();
+  const chB = b.charAt(0).toLowerCase();
+  const cyrA = /[\u0400-\u04FF]/.test(chA); // буквы кириллицы (включая Ё)
+  const cyrB = /[\u0400-\u04FF]/.test(chB);
+  if (cyrA !== cyrB) return cyrA ? -1 : 1;
+  return chA.localeCompare(chB, 'ru');
+}
+
 function extractNamesRuru(payload) {
   if (!payload || !Array.isArray(payload.members)) return [];
 
@@ -878,7 +888,8 @@ function extractNamesRuru(payload) {
     .map(player => player.name)
     .filter(name => typeof name === 'string' && name.trim().length > 0)
     .map(name => name.trim())
-    .filter((name, i, arr) => arr.indexOf(name) === i);
+    .filter((name, i, arr) => arr.indexOf(name) === i)
+    .sort(compareNicks);
 }
 
 async function loadGuildPlayers() {
