@@ -470,10 +470,9 @@
     background: rgba(255,107,107,0.12);
     border-color: rgba(255,107,107,0.4);
     color: #ff6b6b;
-    display: none;
+    display: none; /* появляется только когда список не пуст */
   }
   #clearItemsBtn:hover:not(:disabled) { background: #ff6b6b; color: #141416; }
-  #clearItemsBtn:disabled { opacity: 0.45; cursor: wait; }
 
   #ocrStatus {
     font-size: 12px;
@@ -750,7 +749,7 @@
     </div>
     <div class="items-list" id="itemsList"></div>
 
-    <!-- Кнопка очистки списка участников -->
+    <!-- Кнопка очистки: видна только когда список не пуст -->
     <button id="clearItemsBtn" class="photo-btn">🗑️ Очистить список участников</button>
 
     <!-- OCR: фото → ники в участники (с автокоррекцией по списку ГИ) -->
@@ -778,7 +777,7 @@
 
 <script>
 // ===== Состояние =====
-const defaultItems = [];
+const defaultItems = [];   // эталонный состав для кнопки «Сброс» (очищается через length = 0)
 
 let activeItems = [...defaultItems];
 let eliminated = [];      // [{name, round}] — в порядке вылета
@@ -1012,8 +1011,10 @@ reloadApiBtn.addEventListener('click', loadGuildPlayers);
 addAllBtn.addEventListener('click', addAllFromApi);
 
 // ===== Очистка списка участников =====
+// Важно: defaultItems — const, поэтому НЕ переприсваиваем её (это кидало ошибку
+// посреди функции и ломало очистку «наполовину»), а обнуляем содержимое.
 function clearItems() {
-  if (activeItems.length === 0 && eliminated.length === 0) return;
+  if (activeItems.length === 0) return;
   if (!confirm('Очистить весь список участников?\nВыбывшие и раунды тоже сбросятся.')) return;
 
   if (autoMode) stopAutoMode(false);
@@ -1024,7 +1025,7 @@ function clearItems() {
   resultPending = false;
 
   activeItems = [];
-  defaultItems = [];
+  defaultItems.length = 0;
   eliminated = [];
   round = 0;
   lastTickSector = -1;
@@ -1596,7 +1597,10 @@ function launchConfetti(big) {
 function renderList() {
   itemsList.innerHTML = '';
   counterEl.textContent = 'В игре: ' + activeItems.length;
+
+  // Кнопка очистки видна только когда есть участники
   clearItemsBtn.style.display = activeItems.length > 0 ? 'block' : 'none';
+
   if (activeItems.length === 0 && eliminated.length === 0) {
     itemsList.innerHTML = '<div class="empty-msg">Список пуст. Добавьте хотя бы двух участников.</div>';
     return;
@@ -1614,7 +1618,11 @@ function renderList() {
     del.textContent = '✕';
     del.title = 'Удалить';
     del.addEventListener('click', () => {
-      activeItems.splice(i, 1);
+      // Удаляем и из активных, и из эталонного списка
+      const delIdx = activeItems.indexOf(item);
+      if (delIdx !== -1) activeItems.splice(delIdx, 1);
+      const defIdx = defaultItems.indexOf(item);
+      if (defIdx !== -1) defaultItems.splice(defIdx, 1);
       lastTickSector = -1;
       renderList();
       renderApiList();
