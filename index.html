@@ -830,20 +830,34 @@ const GUILD_API_URL = 'https://ruru.gg/api/guilds/BIdQUtl0PNf';
 let allPlayers = [];
 let apiLoading = false;
 
-// Всеядный парсер: обходит JSON любой вложенности и собирает ники игроков
+// Всеядный парсер: обходит JSON любой вложенности и собирает только ники игроков.
+// Отсекает: название гильдии (EXP), даты, UUID, цифровые ID и прочий мусор.
 function extractNamesRuru(payload) {
   const found = new Set();
   const NAME_KEYS = ['name', 'nickname', 'nick', 'player', 'playerName', 'character', 'charName', 'title'];
-  const SKIP_KEYS = ['guild', 'server', 'description', 'icon', 'image', 'url', 'href'];
+  const SKIP_KEYS = ['guild', 'server', 'description', 'icon', 'image', 'url', 'href', 'id', 'uid', 'uuid'];
+
+  // Чёрный список: названия гильдии и прочий мусор, который не должен попадать в колесо
+  const BLACKLIST = new Set(['EXP', 'ЕХР', 'exp', 'Exp']);
 
   const clean = s => String(s).replace(/<[^>]*>/g, '').trim();
+
+  // Проверка: похоже ли значение на ник?
+  function isValidNick(str) {
+    if (!str || str.length < 2 || str.length > 30) return false;
+    if (BLACKLIST.has(str) || BLACKLIST.has(str.toUpperCase())) return false;
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return false;                                      // даты
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str)) return false; // UUID
+    if (/^\d+$/.test(str)) return false;                                                   // цифровые ID
+    return /^[\p{L}\p{N}_\-\.]+$/u.test(str);                                              // буквы, цифры, _ - .
+  }
 
   function walk(node, depth) {
     if (depth > 6 || node == null) return;
 
     if (typeof node === 'string') {
       const v = clean(node);
-      if (v && v.length >= 2 && v.length <= 30) found.add(v);
+      if (isValidNick(v)) found.add(v);
       return;
     }
 
@@ -857,8 +871,10 @@ function extractNamesRuru(payload) {
       for (const key of NAME_KEYS) {
         if (typeof node[key] === 'string') {
           const v = clean(node[key]);
-          if (v) found.add(v);
-          return;
+          if (isValidNick(v)) {
+            found.add(v);
+            return; // нашли ник в приоритетном поле — дальше не идём по этому объекту
+          }
         }
       }
       for (const key in node) {
