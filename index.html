@@ -1,277 +1,1368 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ЕХР — Guild Panel</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лохотрон 3000 [EXP]</title>
 <style>
-* {
-    box-sizing: border-box;
-}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-body {
-    margin: 0;
-    padding: 25px;
-    background: #111827;
-    color: #e5e7eb;
-    font-family: Arial, sans-serif;
-}
-
-.container {
-    max-width: 1100px;
-    margin: auto;
-}
-
-h2 {
-    color: #60a5fa;
-}
-
-button {
-    background: #2563eb;
-    color: white;
-    border: 0;
-    padding: 12px 20px;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-button:hover {
-    background: #1d4ed8;
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: wait;
-}
-
-input {
-    width: 100%;
-    max-width: 350px;
-    padding: 11px;
-    margin: 15px 0;
-    background: #1f2937;
-    color: white;
-    border: 1px solid #374151;
-    border-radius: 7px;
-    outline: none;
-}
-
-#status {
-    margin: 18px 0;
-    color: #fbbf24;
-}
-
-.stats {
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: radial-gradient(ellipse at center, #2b2b30 0%, #141416 70%, #0c0c0e 100%);
+    color: #e8e8ea;
+    min-height: 100vh;
     display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 15px;
+  }
+
+  .app {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
     flex-wrap: wrap;
-    gap: 12px;
-    margin: 20px 0;
-}
+    justify-content: center;
+    max-width: 100vw;
+  }
 
-.stat {
-    background: #1f2937;
-    padding: 15px;
-    border-radius: 8px;
-    min-width: 140px;
-}
+  /* ===== Левая панель: выбывшие ===== */
+  .eliminated-panel {
+    width: 240px;
+    flex-shrink: 0;
+    min-width: 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 14px;
+    padding: 24px;
+    backdrop-filter: blur(6px);
+    overflow: hidden;
+  }
 
-.stat strong {
-    display: block;
-    font-size: 23px;
-    color: #60a5fa;
-    margin-top: 5px;
-}
-
-.table-wrap {
-    overflow-x: auto;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
-}
-
-th, td {
-    padding: 12px;
-    border-bottom: 1px solid #374151;
-    text-align: left;
-}
-
-th {
-    color: #60a5fa;
-    background: #1f2937;
-    position: sticky;
-    top: 0;
-}
-
-tr:hover {
-    background: #1f2937;
-}
-
-footer {
-    margin-top: 25px;
-    color: #6b7280;
+  .eliminated-panel h2,
+  .panel h2 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #9a9aa4;
+    margin-bottom: 4px;
+  }
+  .eliminated-panel .counter,
+  .panel .counter {
     font-size: 12px;
-}
+    color: #6a6a74;
+    margin-bottom: 16px;
+  }
+
+  .elim-list, .items-list, .api-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .elim-list { max-height: 480px; }
+  .items-list { max-height: 340px; }
+  .api-list { max-height: 340px; }
+  .elim-list::-webkit-scrollbar,
+  .items-list::-webkit-scrollbar,
+  .api-list::-webkit-scrollbar { width: 6px; }
+  .elim-list::-webkit-scrollbar-thumb,
+  .items-list::-webkit-scrollbar-thumb,
+  .api-list::-webkit-scrollbar-thumb { background: #3a3a42; border-radius: 3px; }
+
+  .elim-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(255,107,107,0.06);
+    border: 1px solid rgba(255,107,107,0.18);
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0.85;
+    animation: elimIn 0.4s ease;
+    cursor: default;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @keyframes elimIn {
+    from { opacity: 0; transform: translateX(-20px) scale(0.95); }
+    to   { opacity: 0.85; transform: translateX(0) scale(1); }
+  }
+
+  .elim-num {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(255,107,107,0.15);
+    border: 1px solid rgba(255,107,107,0.35);
+    color: #ff8f8f;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Ник выбывшего: обрезка с ..., при наведении раскрытие */
+  .elim-name {
+    flex: 1;
+    min-width: 0;
+    text-decoration: line-through;
+    color: #b8b8c0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+    transition: color 0.2s;
+  }
+  .elim-row:hover .elim-name {
+    white-space: normal;
+    overflow: visible;
+    word-break: break-word;
+    color: #e8e8ea;
+  }
+
+  .elim-round { font-size: 11px; color: #6a6a74; flex-shrink: 0; }
+
+  .empty-msg {
+    color: #6a6a74;
+    font-size: 13px;
+    text-align: center;
+    padding: 14px 0;
+  }
+
+  /* ===== Баннер победителя ===== */
+  .winner-banner {
+    display: none;
+    padding: 14px 12px;
+    background: linear-gradient(135deg, rgba(245,197,66,0.18), rgba(245,197,66,0.05));
+    border: 1px solid rgba(245,197,66,0.45);
+    border-radius: 10px;
+    text-align: center;
+    color: #f5c542;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 12px;
+    animation: winPop 0.5s ease;
+    cursor: default;
+  }
+  .winner-banner.show { display: block; }
+  @keyframes winPop {
+    from { transform: scale(0.8); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .winner-name {
+    display: inline-block;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    transition: color 0.2s;
+  }
+  .winner-banner:hover .winner-name {
+    white-space: normal;
+    overflow: visible;
+    word-break: break-word;
+    color: #ffd763;
+  }
+
+  /* ===== Центр: колесо ===== */
+  .wheel-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* ===== Надпись над колесом ===== */
+  .wheel-title {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+    color: #f5c542;
+    text-shadow:
+      0 0 10px rgba(245,197,66,0.55),
+      0 0 26px rgba(245,197,66,0.3),
+      0 2px 4px rgba(0,0,0,0.7);
+    margin-bottom: 18px;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .wheel-title .exp {
+    color: #e8e8ea;
+    text-shadow:
+      0 0 10px rgba(255,255,255,0.4),
+      0 2px 4px rgba(0,0,0,0.7);
+    font-weight: 600;
+  }
+
+  .wheel-container {
+    position: relative;
+    width: 580px;
+    height: 580px;
+    max-width: 90vw;
+    max-height: 90vw;
+  }
+
+  #wheelCanvas {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 30px rgba(255,255,255,0.08));
+    transition: transform 0.3s;
+  }
+  #wheelCanvas.buzz { animation: buzz 0.4s ease; }
+  @keyframes buzz {
+    0% { transform: scale(1); } 25% { transform: scale(1.02); }
+    50% { transform: scale(0.99); } 100% { transform: scale(1); }
+  }
+
+  .pointer {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-top: 42px solid #f5c542;
+    z-index: 10;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
+    transition: transform 0.07s ease-in;
+  }
+  .pointer.kick { transform: translateX(-50%) rotate(-14deg); }
+
+  .center-hub {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 106px; height: 106px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #4a4a52 0%, #26262b 70%);
+    border: 3px solid #55555e;
+    box-shadow: 0 0 0 4px rgba(0,0,0,0.35), inset 0 0 12px rgba(0,0,0,0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 5;
+    pointer-events: none;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+  }
+
+  /* Звезда: классическая пятиконечная с острыми углами */
+  .hub-star {
+    width: 62px;
+    height: 62px;
+    display: block;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7))
+            drop-shadow(0 0 16px rgba(245, 197, 66, 0.55))
+            drop-shadow(0 0 30px rgba(245, 197, 66, 0.35));
+    will-change: transform;
+  }
+
+  .btn-row { display: flex; gap: 12px; margin-top: 34px; flex-wrap: wrap; justify-content: center; }
+
+  button.round-btn {
+    padding: 14px 34px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.2s, border-color 0.2s;
+  }
+  #spinBtn {
+    color: #0e0e10;
+    background: linear-gradient(180deg, #e8e8ea, #b9b9c0);
+    box-shadow: 0 4px 18px rgba(255,255,255,0.15);
+  }
+  #spinBtn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,255,255,0.22); }
+  button.round-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+  #autoBtn {
+    color: #141416;
+    background: linear-gradient(180deg, #f5c542, #d9a92c);
+    box-shadow: 0 4px 18px rgba(245,197,66,0.25);
+  }
+  #autoBtn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,66,0.35); }
+  #autoBtn.active { background: linear-gradient(180deg, #ff6b6b, #d94f4f); color: #fff; }
+
+  #resetBtn {
+    color: #b8b8c0;
+    background: transparent;
+    border: 1px solid #4a4a52;
+  }
+  #resetBtn:hover { color: #e8e8ea; border-color: #6a6a74; }
+
+  /* ===== Переключатель режима ===== */
+  .mode-switch {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .mode-label {
+    font-size: 13px;
+    color: #9a9aa4;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s, opacity 0.2s;
+    opacity: 0.45;
+  }
+  .mode-label.on { opacity: 1; font-weight: bold; }
+  #labelWin.on  { color: #f5c542; }
+  #labelElim.on { color: #ff8f8f; }
+
+  .switch { position: relative; display: inline-block; width: 74px; height: 32px; }
+  .switch input { display: none; }
+  .track {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #3a3a42, #26262b);
+    border: 1px solid #55555e;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .track::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #e8e8ea, #b9b9c0);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    transition: transform 0.25s ease;
+  }
+  .switch input:checked + .track::before { transform: translateX(42px); }
+
+  .mode-hint {
+    margin-top: 5px;
+    font-size: 11px;
+    color: #6a6a74;
+    text-align: center;
+  }
+
+  /* ===== Результат под колесом ===== */
+  #result {
+    margin-top: 20px;
+    min-height: 56px;
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  #result .out { color: #ff6b6b; text-shadow: 0 0 14px rgba(255,107,107,0.4); }
+  #result .win {
+    color: #f5c542;
+    text-shadow: 0 0 14px rgba(245,197,66,0.5);
+    font-size: 26px;
+  }
+  #result .win-name {
+    display: inline-block;
+    max-width: 480px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  #result:hover .win-name {
+    white-space: normal;
+    overflow: visible;
+    word-break: break-word;
+  }
+  #result .round { color: #9a9aa4; font-size: 13px; font-weight: normal; letter-spacing: 1px; margin-bottom: 4px; }
+  #result .wait { color: #9a9aa4; font-size: 13px; letter-spacing: 1px; }
+
+  /* ===== Панели: участники и API ===== */
+  .panel {
+    width: 300px;
+    flex-shrink: 0;
+    min-width: 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 14px;
+    padding: 24px;
+    backdrop-filter: blur(6px);
+    overflow: hidden;
+  }
+
+  .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+
+  #itemInput, #apiSearch {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 14px;
+    background: #1e1e22;
+    border: 1px solid #3a3a42;
+    border-radius: 8px;
+    color: #e8e8ea;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #itemInput:focus, #apiSearch:focus { border-color: #f5c542; }
+  #itemInput::placeholder, #apiSearch::placeholder { color: #5a5a64; }
+
+  #addBtn, #reloadApiBtn {
+    padding: 0 16px;
+    background: #f5c542;
+    color: #141416;
+    border: none;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  #addBtn:hover, #reloadApiBtn:hover:not(:disabled) { background: #ffd763; }
+  #reloadApiBtn:disabled { opacity: 0.45; cursor: wait; }
+
+  .api-actions { display: flex; gap: 8px; margin-bottom: 12px; }
+  #addAllBtn {
+    flex: 1;
+    padding: 9px 0;
+    background: transparent;
+    border: 1px solid #55555e;
+    border-radius: 8px;
+    color: #f5c542;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  #addAllBtn:hover:not(:disabled) { background: rgba(245,197,66,0.1); border-color: #f5c542; }
+  #addAllBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ===== Строки списка игроков из API ===== */
+  .api-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: #1e1e22;
+    border: 1px solid #2e2e35;
+    border-radius: 8px;
+    font-size: 14px;
+    animation: slideIn 0.25s ease;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .api-player {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
+  }
+  .api-row:hover .api-player {
+    white-space: normal;
+    overflow: visible;
+    word-break: break-word;
+  }
+  .api-plus {
+    background: rgba(245,197,66,0.12);
+    border: 1px solid rgba(245,197,66,0.4);
+    color: #f5c542;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+    line-height: 1;
+  }
+  .api-plus:hover:not(:disabled) { background: #f5c542; color: #141416; }
+  .api-plus:disabled {
+    background: transparent;
+    border-color: rgba(255,255,255,0.12);
+    color: #6a6a74;
+    cursor: default;
+  }
+  .api-status {
+    font-size: 12px;
+    color: #6a6a74;
+    text-align: center;
+    padding: 10px 0;
+  }
+  .api-status.err { color: #ff8f8f; }
+
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: #1e1e22;
+    border: 1px solid #2e2e35;
+    border-radius: 8px;
+    font-size: 14px;
+    animation: slideIn 0.25s ease;
+    cursor: default;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .item-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.2s;
+  }
+  .item-row:hover .item-name {
+    white-space: normal;
+    overflow: visible;
+    word-break: break-word;
+    color: #e8e8ea;
+  }
+
+  .item-dot { margin-right: 9px; }
+
+  .del-btn {
+    background: none;
+    border: none;
+    color: #6a6a74;
+    font-size: 17px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: color 0.2s, background 0.2s;
+    flex-shrink: 0;
+  }
+  .del-btn:hover { color: #ff6b6b; background: rgba(255,107,107,0.1); }
+
+  .confetti {
+    position: fixed;
+    width: 9px; height: 9px;
+    z-index: 100;
+    pointer-events: none;
+    border-radius: 2px;
+  }
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ===== АДАПТИВ (база колеса 580px) ===== */
+  @media (max-width: 1400px) {
+    .wheel-container { width: 500px; height: 500px; }
+    .wheel-title { font-size: 26px; }
+    .center-hub { width: 94px; height: 94px; }
+    .hub-star { width: 55px; height: 55px; }
+    .pointer {
+      border-left-width: 17px;
+      border-right-width: 17px;
+      border-top-width: 36px;
+    }
+  }
+
+  @media (max-width: 1200px) {
+    .wheel-container { width: 440px; height: 440px; }
+    .wheel-title { font-size: 23px; }
+    .center-hub { width: 84px; height: 84px; }
+    .hub-star { width: 50px; height: 50px; }
+    .pointer {
+      border-left-width: 15px;
+      border-right-width: 15px;
+      border-top-width: 32px;
+    }
+    #result .win-name { max-width: 400px; }
+  }
+
+  @media (max-width: 1024px) {
+    .eliminated-panel { order: 2; width: 300px; }
+    .wheel-zone { order: 1; }
+    .panel { order: 3; width: 300px; }
+    .api-panel { order: 4; }
+    .wheel-container { width: 400px; height: 400px; }
+    .wheel-title { font-size: 21px; }
+    .center-hub { width: 78px; height: 78px; }
+    .hub-star { width: 46px; height: 46px; }
+    .elim-list { max-height: 260px; }
+    .items-list, .api-list { max-height: 260px; }
+    #result .win-name { max-width: 340px; }
+  }
+
+  @media (max-width: 768px) {
+    body { padding: 20px 10px; }
+    .wheel-container { width: 340px; height: 340px; }
+    .wheel-title { font-size: 18px; letter-spacing: 2px; }
+    .center-hub { width: 68px; height: 68px; }
+    .hub-star { width: 40px; height: 40px; }
+    .pointer {
+      border-left-width: 13px;
+      border-right-width: 13px;
+      border-top-width: 28px;
+      top: -6px;
+    }
+    button.round-btn { padding: 12px 24px; font-size: 14px; }
+    .mode-label { font-size: 12px; }
+    #result { font-size: 17px; }
+    #result .win { font-size: 22px; }
+    #result .win-name { max-width: 280px; }
+    .eliminated-panel, .panel { width: 100%; max-width: 380px; }
+  }
+
+  @media (max-width: 520px) {
+    body { padding: 14px 8px; }
+    .wheel-container { width: 290px; height: 290px; }
+    .wheel-title { font-size: 15px; letter-spacing: 1px; margin-bottom: 12px; }
+    .center-hub { width: 58px; height: 58px; }
+    .hub-star { width: 34px; height: 34px; }
+    .pointer {
+      border-left-width: 11px;
+      border-right-width: 11px;
+      border-top-width: 24px;
+      top: -5px;
+    }
+    .btn-row { margin-top: 22px; gap: 8px; }
+    button.round-btn { padding: 11px 18px; font-size: 13px; letter-spacing: 0.5px; }
+    #spinBtn { padding: 11px 22px; }
+    .mode-switch { gap: 8px; }
+    .mode-label { font-size: 11px; }
+    .switch { width: 60px; height: 28px; }
+    .switch input:checked + .track::before { transform: translateX(32px); }
+    .track::before { width: 20px; height: 20px; }
+    #result { font-size: 15px; margin-top: 14px; }
+    #result .win { font-size: 19px; }
+    #result .win-name { max-width: 220px; }
+    .eliminated-panel, .panel { padding: 18px; max-width: 320px; }
+    .elim-list, .items-list, .api-list { max-height: 220px; }
+    .item-row, .elim-row, .api-row { font-size: 13px; padding: 8px 10px; }
+  }
+
+  @media (max-width: 380px) {
+    .wheel-container { width: 250px; height: 250px; }
+    .wheel-title { font-size: 13px; }
+    .center-hub { width: 52px; height: 52px; }
+    .hub-star { width: 30px; height: 30px; }
+    button.round-btn { padding: 10px 14px; font-size: 12px; }
+    #result .win-name { max-width: 180px; }
+  }
 </style>
 </head>
-
 <body>
-<div class="container">
 
-    <h2>Гильдия ЕХР — Фесаникс</h2>
+<div class="app">
+  <!-- Левая панель: выбывшие по очереди -->
+  <div class="eliminated-panel">
+    <h2>💀 Выбывшие</h2>
+    <div class="counter" id="elimCounter">Пока никто не вылетел</div>
+    <div class="winner-banner" id="winnerBanner"></div>
+    <div class="elim-list" id="elimList">
+      <div class="empty-msg">Здесь появятся выбывшие<br>в порядке вылета</div>
+    </div>
+  </div>
 
-    <button id="loadBtn" onclick="loadGuild()">
-        Загрузить ники
-    </button>
+  <!-- Центр: колесо -->
+  <div class="wheel-zone">
+    <!-- Надпись над колесом -->
+    <div class="wheel-title">Лохотрон 3000 <span class="exp">[EXP]</span></div>
 
-    <div id="status">Ожидание загрузки...</div>
-
-    <div class="stats">
-        <div class="stat">
-            Всего получено
-            <strong id="total">0</strong>
-        </div>
-
-        <div class="stat">
-            Показано
-            <strong id="shown">0</strong>
-        </div>
+    <div class="wheel-container">
+      <div class="pointer" id="pointer"></div>
+      <canvas id="wheelCanvas" width="1160" height="1160"></canvas>
+      <div class="center-hub">
+        <svg class="hub-star" viewBox="0 0 100 100" aria-label="Звезда победителя" role="img">
+          <defs>
+            <!-- Металлический градиент для объёма -->
+            <linearGradient id="starGrad" x1="20%" y1="10%" x2="80%" y2="90%">
+              <stop offset="0%"  stop-color="#ffffff" stop-opacity="0.98"/>
+              <stop offset="30%" stop-color="#e8e8ea" stop-opacity="0.85"/>
+              <stop offset="55%" stop-color="#a0a0b0" stop-opacity="0.75"/>
+              <stop offset="100%" stop-color="#3a3a42" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <!-- Классическая пятиконечная звезда: острые лучи и острые впадины,
+               контур без скругления углов (miter) -->
+          <polygon
+            points="50,4 61.2,36.6 95.6,37.2 68.1,57.9 78.2,90.8 50,71 21.8,90.8 31.9,57.9 4.4,37.2 38.8,36.6"
+            fill="url(#starGrad)"
+            stroke="#f5c542"
+            stroke-width="3"
+            stroke-linejoin="miter"
+            stroke-miterlimit="10"/>
+        </svg>
+      </div>
     </div>
 
-    <input
-        id="search"
-        type="text"
-        placeholder="Поиск игрока..."
-        oninput="renderPlayers()"
-    >
-
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Никнейм</th>
-                    <th>Уровень</th>
-                    <th>GS</th>
-                </tr>
-            </thead>
-
-            <tbody id="players"></tbody>
-        </table>
+    <!-- Переключатель режима -->
+    <div class="mode-switch">
+      <span class="mode-label" id="labelWin">🏆 Один победитель</span>
+      <label class="switch">
+        <input type="checkbox" id="modeToggle" checked>
+        <span class="track"></span>
+      </label>
+      <span class="mode-label on" id="labelElim">На вылет 💀</span>
     </div>
+    <div class="mode-hint" id="modeHint">Каждый прокрут — один выбывает</div>
 
-    <footer>
-        Источник данных:
-        https://ruru.gg/api/guilds/BIdQUtl0PNf
-    </footer>
+    <div class="btn-row">
+      <button id="spinBtn" class="round-btn">КРУТИТЬ</button>
+      <button id="autoBtn" class="round-btn">⚡ АВТО ДО ПОБЕДЫ</button>
+      <button id="resetBtn" class="round-btn">Сброс</button>
+    </div>
+    <div id="result"></div>
+  </div>
 
+  <!-- Панель: участники -->
+  <div class="panel">
+    <h2>Участники</h2>
+    <div class="counter" id="counter"></div>
+    <div class="add-row">
+      <input type="text" id="itemInput" placeholder="Новый участник..." maxlength="30">
+      <button id="addBtn" title="Добавить">+</button>
+    </div>
+    <div class="items-list" id="itemsList"></div>
+  </div>
+
+  <!-- Панель: игроки гильдии из API ruru.gg -->
+  <div class="panel api-panel">
+    <h2>Гильдия ЕХР</h2>
+    <div class="counter" id="apiCounter">Список не загружен</div>
+    <div class="add-row">
+      <input type="text" id="apiSearch" placeholder="Поиск игрока...">
+      <button id="reloadApiBtn" title="Обновить с ruru.gg">⟳</button>
+    </div>
+    <div class="api-actions">
+      <button id="addAllBtn" disabled>Добавить всех</button>
+    </div>
+    <div class="api-list" id="apiList">
+      <div class="api-status" id="apiStatus">Загрузка...</div>
+    </div>
+  </div>
 </div>
 
 <script>
-const API =
-    "https://ruru.gg/api/guilds/BIdQUtl0PNf";
+// ===== Состояние =====
+const defaultItems = [];
+
+let activeItems = [...defaultItems];
+let eliminated = [];      // [{name, round}] — в порядке вылета
+let round = 0;
+
+let mode = 'elim';        // 'elim' — на вылет, 'win' — один победитель
+
+let autoMode = false;
+let autoTimer = null;
+
+// ===== ЦВЕТА КОЛЕСА (ВСЕГО 2) =====
+const COLOR_DARK  = '#2a2a30';   // чётные сектора (0, 2, 4...)
+const COLOR_LIGHT = '#4a4a52';   // нечётные сектора (1, 3, 5...)
+const ACCENT = '#f5c542';        // золотой — сектор победителя и акценты
+
+function sectorColor(i, n) {
+  if (n === 1) return ACCENT;
+  return (i % 2 === 0) ? COLOR_DARK : COLOR_LIGHT;
+}
+
+const canvas = document.getElementById('wheelCanvas');
+const ctx = canvas.getContext('2d');
+const pointer = document.getElementById('pointer');
+const spinBtn = document.getElementById('spinBtn');
+const autoBtn = document.getElementById('autoBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultEl = document.getElementById('result');
+const itemsList = document.getElementById('itemsList');
+const itemInput = document.getElementById('itemInput');
+const addBtn = document.getElementById('addBtn');
+const counterEl = document.getElementById('counter');
+const elimList = document.getElementById('elimList');
+const elimCounter = document.getElementById('elimCounter');
+const winnerBanner = document.getElementById('winnerBanner');
+const modeToggle = document.getElementById('modeToggle');
+const labelWin = document.getElementById('labelWin');
+const labelElim = document.getElementById('labelElim');
+const modeHint = document.getElementById('modeHint');
+
+// Элементы панели "Гильдия ЕХР"
+const apiList = document.getElementById('apiList');
+const apiCounter = document.getElementById('apiCounter');
+const apiSearch = document.getElementById('apiSearch');
+const reloadApiBtn = document.getElementById('reloadApiBtn');
+const addAllBtn = document.getElementById('addAllBtn');
+
+let rotation = 0;
+let spinning = false;
+let angularVelocity = 0;
+let friction = 0.985;
+let lastTickSector = -1;
+
+const RESULT_DELAY = 1000;    // пауза после остановки перед результатом (мс)
+const STOP_THRESHOLD = 0.0006;
+const SLOWDOWN_AT = 0.02;     // порог включения мягкого торможения
+const BRAKE_FRICTION = 0.965;
+
+let pendingStop = null;
+let resultPending = false;
+
+const TAU = Math.PI * 2;
+
+const FRICTION_ELIM = 0.985;
+const FRICTION_WIN  = 0.9885;
+
+// ===== API: игроки гильдии ЕХР с ruru.gg =====
+const GUILD_API_URL = 'https://ruru.gg/api/guilds/BIdQUtl0PNf';
 
 let allPlayers = [];
+let apiLoading = false;
 
-async function loadGuild() {
-    const button = document.getElementById("loadBtn");
-    const status = document.getElementById("status");
+// Всеядный парсер: обходит JSON любой вложенности и собирает ники игроков
+function extractNamesRuru(payload) {
+  const found = new Set();
+  const NAME_KEYS = ['name', 'nickname', 'nick', 'player', 'playerName', 'character', 'charName', 'title'];
+  const SKIP_KEYS = ['guild', 'server', 'description', 'icon', 'image', 'url', 'href'];
 
-    button.disabled = true;
-    status.textContent = "Загружаем данные Ruru.GG...";
+  const clean = s => String(s).replace(/<[^>]*>/g, '').trim();
 
-    try {
-        const response = await fetch(API, {
-            cache: "no-store"
-        });
+  function walk(node, depth) {
+    if (depth > 6 || node == null) return;
 
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
-
-        const json = await response.json();
-
-        console.log("API RESPONSE:", json);
-
-        const guild = json.data;
-        const members = json.members;
-
-        if (!Array.isArray(members)) {
-            throw new Error("Массив json.members не найден");
-        }
-
-        allPlayers = members.map((player, index) => ({
-            id: player.id ?? index + 1,
-            nickname: player.name ?? "Без имени",
-            level: player.level ?? "—",
-            gearScore: player.gear_score ?? "—"
-        }));
-
-        document.getElementById("total").textContent =
-            allPlayers.length;
-
-        document.getElementById("search").value = "";
-
-        renderPlayers();
-
-        status.textContent =
-            `Гильдия: ${guild.name} | Сервер: ${guild.server} | Данные получены успешно`;
-
-    } catch (error) {
-        console.error(error);
-
-        status.textContent =
-            "Ошибка загрузки: " + error.message;
-
-    } finally {
-        button.disabled = false;
+    if (typeof node === 'string') {
+      const v = clean(node);
+      if (v && v.length >= 2 && v.length <= 30) found.add(v);
+      return;
     }
+
+    if (Array.isArray(node)) {
+      node.forEach(item => walk(item, depth + 1));
+      return;
+    }
+
+    if (typeof node === 'object') {
+      // Если объект похож на участника (есть поле с ником) — берём именно ник
+      for (const key of NAME_KEYS) {
+        if (typeof node[key] === 'string') {
+          const v = clean(node[key]);
+          if (v) found.add(v);
+          return;
+        }
+      }
+      for (const key in node) {
+        if (SKIP_KEYS.includes(key)) continue;
+        walk(node[key], depth + 1);
+      }
+    }
+  }
+
+  walk(payload, 0);
+  return [...found];
 }
 
-function renderPlayers() {
-    const tbody = document.getElementById("players");
-    const search = document
-        .getElementById("search")
-        .value.toLowerCase()
-        .trim();
+async function loadGuildPlayers() {
+  if (apiLoading) return;
+  apiLoading = true;
+  reloadApiBtn.disabled = true;
+  addAllBtn.disabled = true;
+  apiList.innerHTML = '<div class="api-status">Загружаю список с ruru.gg...</div>';
+  apiCounter.textContent = 'Загрузка...';
 
-    tbody.innerHTML = "";
+  try {
+    const res = await fetch(GUILD_API_URL, { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const payload = await res.json();
 
-    const filtered = allPlayers.filter(player =>
-        player.nickname.toLowerCase().includes(search)
-    );
+    allPlayers = extractNamesRuru(payload);
 
-    filtered.forEach((player, index) => {
-        const tr = document.createElement("tr");
+    if (allPlayers.length === 0) {
+      apiList.innerHTML = '<div class="api-status err">Ответ получен, но ники не распознаны. Открой эндпоинт в браузере и скинь мне первые строки JSON — поправлю парсер точно.</div>';
+      apiCounter.textContent = 'Игроков не найдено';
+    } else {
+      apiCounter.textContent = 'Игроков в гильдии: ' + allPlayers.length;
+      renderApiList();
+    }
+  } catch (err) {
+    apiList.innerHTML =
+      '<div class="api-status err">Не удалось загрузить список.<br>' +
+      'Если открыл файл двойным кликом — запусти через Live Server<br>' +
+      '(или python -m http.server).</div>';
+    apiCounter.textContent = 'Ошибка загрузки';
+    console.error('Ошибка загрузки гильдии:', err);
+  } finally {
+    apiLoading = false;
+    reloadApiBtn.disabled = false;
+    addAllBtn.disabled = allPlayers.length === 0;
+  }
+}
 
-        const values = [
-            index + 1,
-            player.nickname,
-            player.level,
-            player.gearScore
-        ];
+function renderApiList() {
+  const query = apiSearch.value.trim().toLowerCase();
+  apiList.innerHTML = '';
 
-        values.forEach(value => {
-            const td = document.createElement("td");
-            td.textContent = value;
-            tr.appendChild(td);
-        });
+  if (allPlayers.length === 0) return;
 
-        tbody.appendChild(tr);
+  const shown = query
+    ? allPlayers.filter(n => n.toLowerCase().includes(query))
+    : allPlayers;
+
+  if (shown.length === 0) {
+    apiList.innerHTML = '<div class="api-status">Никого не найдено по запросу «' + escapeHtml(apiSearch.value.trim()) + '»</div>';
+    return;
+  }
+
+  shown.forEach(name => {
+    const already = activeItems.includes(name);
+    const row = document.createElement('div');
+    row.className = 'api-row';
+    row.title = name;
+
+    const span = document.createElement('div');
+    span.className = 'api-player';
+    span.textContent = name;
+
+    const btn = document.createElement('button');
+    btn.className = 'api-plus';
+    btn.textContent = already ? '✓' : '+';
+    btn.disabled = already;
+    btn.title = already ? 'Уже в списке участников' : 'Добавить в участники';
+    btn.addEventListener('click', () => {
+      addFromApi(name);
+      renderApiList(); // обновить состояние кнопок
     });
 
-    document.getElementById("shown").textContent =
-        filtered.length;
+    row.appendChild(span);
+    row.appendChild(btn);
+    apiList.appendChild(row);
+  });
 }
 
-// Автоматическая загрузка при открытии страницы
-loadGuild();
-</script>
+function addFromApi(name) {
+  if (activeItems.includes(name)) return;
+  activeItems.push(name);
+  defaultItems.push(name);
+  renderList();
+}
 
+function addAllFromApi() {
+  let added = 0;
+  for (const name of allPlayers) {
+    if (activeItems.includes(name)) continue;
+    activeItems.push(name);
+    defaultItems.push(name);
+    added++;
+  }
+  renderList();
+  renderApiList();
+  if (added > 0) {
+    resultEl.innerHTML =
+      '<div class="round">Гильдия ЕХР</div>' +
+      '<div class="win" style="font-size:18px">Добавлено участников: ' + added + '</div>';
+  }
+}
+
+apiSearch.addEventListener('input', renderApiList);
+reloadApiBtn.addEventListener('click', loadGuildPlayers);
+addAllBtn.addEventListener('click', addAllFromApi);
+
+// ===== Переключатель режима =====
+function applyMode() {
+  mode = modeToggle.checked ? 'elim' : 'win';
+  labelWin.classList.toggle('on', mode === 'win');
+  labelElim.classList.toggle('on', mode === 'elim');
+  modeHint.textContent = mode === 'win'
+    ? 'Один прокрут: выпавший — победитель, остальные вылетают'
+    : 'Каждый прокрут — один выбывает';
+
+  // Кнопка авто-режима нужна только в режиме "На вылет"
+  autoBtn.style.display = (mode === 'elim') ? '' : 'none';
+  if (mode === 'win' && autoMode) stopAutoMode(false);
+
+  updateButtons();
+}
+
+modeToggle.addEventListener('change', applyMode);
+labelWin.addEventListener('click', () => { modeToggle.checked = false; applyMode(); });
+labelElim.addEventListener('click', () => { modeToggle.checked = true; applyMode(); });
+
+// ===== Рисование колеса =====
+function drawWheel() {
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const R = canvas.width / 2 - 14;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  const ringGrad = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R);
+  ringGrad.addColorStop(0, '#4a4a52');
+  ringGrad.addColorStop(1, '#18181c');
+  ctx.fillStyle = ringGrad;
+  ctx.fill();
+
+  const bulbs = 24;
+  for (let i = 0; i < bulbs; i++) {
+    const a = (i / bulbs) * TAU;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * (R - 10), cy + Math.sin(a) * (R - 10), 5, 0, TAU);
+    const blinkFast = autoMode ? Math.floor(Date.now() / 150) % 2 === 0 : false;
+    ctx.fillStyle = (spinning && (i % 2 === 0 || blinkFast)) ? ACCENT : '#55555e';
+    ctx.fill();
+  }
+
+  const n = activeItems.length;
+  const innerR = R * 0.87;
+
+  if (n === 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR, 0, TAU);
+    ctx.fillStyle = '#26262c';
+    ctx.fill();
+    ctx.fillStyle = '#6a6a74';
+    ctx.font = '30px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Добавьте участников →', cx, cy + 90);
+    return;
+  }
+
+  const sectorAngle = TAU / n;
+
+  for (let i = 0; i < n; i++) {
+    const start = rotation + i * sectorAngle;
+    const end = start + sectorAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, innerR, start, end);
+    ctx.closePath();
+    ctx.fillStyle = sectorColor(i, n);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Ник пишется вдоль спицы, от центра к краю
+    const mid = start + sectorAngle / 2;
+    const d = innerR * 0.55;
+
+    ctx.save();
+    ctx.translate(cx + Math.cos(mid) * d, cy + Math.sin(mid) * d);
+    ctx.rotate(mid);
+    if (Math.cos(mid) < 0) ctx.rotate(Math.PI); // не вверх ногами на левой половине
+
+    ctx.fillStyle = '#d8d8de';
+    ctx.font = 'bold ' + Math.max(20, 34 - n) + 'px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const label = activeItems[i].length > 14 ? activeItems[i].slice(0, 13) + '…' : activeItems[i];
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  const gloss = ctx.createLinearGradient(cx, cy - innerR, cx, cy);
+  gloss.addColorStop(0, 'rgba(255,255,255,0.06)');
+  gloss.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR, 0, TAU);
+  ctx.fillStyle = gloss;
+  ctx.fill();
+}
+
+function sectorUnderPointer() {
+  const n = activeItems.length;
+  if (n === 0) return null;
+  const sectorAngle = TAU / n;
+  const pointerAngle = -Math.PI / 2;
+  const rel = ((pointerAngle - rotation) % TAU + TAU) % TAU;
+  return Math.floor(rel / sectorAngle) % n;
+}
+
+// ===== Анимация =====
+function animate() {
+  if (spinning) {
+    rotation += angularVelocity;
+
+    if (angularVelocity < SLOWDOWN_AT) {
+      angularVelocity *= BRAKE_FRICTION;
+    } else {
+      angularVelocity *= friction;
+    }
+
+    const idx = sectorUnderPointer();
+    if (idx !== null && idx !== lastTickSector) {
+      lastTickSector = idx;
+      pointer.classList.add('kick');
+      setTimeout(() => pointer.classList.remove('kick'), 70);
+    }
+
+    if (angularVelocity < STOP_THRESHOLD) {
+      spinning = false;
+      angularVelocity = 0;
+      resultPending = true;
+      resultEl.innerHTML =
+        '<div class="round">Раунд ' + round + '</div>' +
+        '<div class="wait">Колесо остановилось... считаем результат</div>';
+      pendingStop = setTimeout(onSpinStop, RESULT_DELAY);
+    }
+  }
+
+  drawWheel();
+  requestAnimationFrame(animate);
+}
+
+function spin() {
+  if (spinning || resultPending || activeItems.length <= 1) return;
+  spinning = true;
+  friction = (mode === 'win') ? FRICTION_WIN : FRICTION_ELIM;
+  const what = (mode === 'win') ? 'выбирается победитель...' : 'крутится ' + activeItems.length + ' участников...';
+  resultEl.innerHTML = '<div class="round">Раунд ' + (round + 1) + ' — ' + what + '</div>';
+  angularVelocity = 0.28 + Math.random() * 0.12;
+}
+
+function onSpinStop() {
+  pendingStop = null;
+  resultPending = false;
+
+  const idx = sectorUnderPointer();
+  round++;
+
+  canvas.classList.add('buzz');
+  setTimeout(() => canvas.classList.remove('buzz'), 400);
+
+  if (mode === 'win') {
+    // Режим "Один победитель": выпавший забирает победу,
+    // все остальные разом уходят в список выбывших
+    const winner = activeItems[idx];
+    const losers = [];
+
+    for (let k = 1; k < activeItems.length; k++) {
+      losers.push(activeItems[(idx + k) % activeItems.length]);
+    }
+    losers.forEach(l => eliminated.push({ name: l, round: round }));
+
+    activeItems = [winner];
+    renderList();
+    renderElimList();
+    renderApiList();
+
+    resultEl.innerHTML =
+      '<div class="round">Раунд ' + round + '</div>' +
+      '<div class="win">🏆 Победитель: <span class="win-name" title="' + escapeHtml(winner) + '">' +
+        escapeHtml(winner) + '</span>!</div>' +
+      '<div class="out" style="font-size:14px">Вылетело разом: ' + losers.length + '</div>';
+
+    winnerBanner.innerHTML =
+      '🏆 Победитель:<br><span class="winner-name">' + escapeHtml(winner) + '</span>';
+    winnerBanner.title = winner;
+    winnerBanner.classList.add('show');
+    launchConfetti(true);
+  } else {
+    // Режим "На вылет"
+    const loser = activeItems[idx];
+    eliminated.push({ name: loser, round: round });
+    activeItems.splice(idx, 1);
+    renderList();
+    renderElimList();
+    renderApiList();
+
+    if (activeItems.length === 1) {
+      resultEl.innerHTML =
+        '<div class="out">💥 Вылетел: ' + escapeHtml(loser) + '</div>' +
+        '<div class="win">🏆 Победитель: <span class="win-name" title="' + escapeHtml(activeItems[0]) + '">' +
+          escapeHtml(activeItems[0]) + '</span>!</div>';
+      winnerBanner.innerHTML =
+        '🏆 Победитель:<br><span class="winner-name">' + escapeHtml(activeItems[0]) + '</span>';
+      winnerBanner.title = activeItems[0];
+      winnerBanner.classList.add('show');
+      launchConfetti(true);
+    } else {
+      resultEl.innerHTML =
+        '<div class="round">Раунд ' + round + ' из ' + (defaultItems.length - 1) + '</div>' +
+        '<div class="out">💥 Вылетел: <span class="win-name" style="font-size:inherit;color:inherit;text-shadow:inherit" title="' + escapeHtml(loser) + '">' +
+          escapeHtml(loser) + '</span></div>';
+      launchConfetti(false);
+    }
+
+    if (autoMode && activeItems.length > 1) {
+      autoTimer = setTimeout(spin, 1500);
+    } else if (autoMode) {
+      stopAutoMode(false);
+    }
+  }
+}
+
+// ===== Левая панель: выбывшие =====
+function renderElimList() {
+  elimList.innerHTML = '';
+
+  elimCounter.textContent = eliminated.length === 0
+    ? 'Пока никто не вылетел'
+    : 'Выбыло: ' + eliminated.length + ' из ' + defaultItems.length;
+
+  if (eliminated.length === 0) {
+    elimList.innerHTML = '<div class="empty-msg">Здесь появятся выбывшие<br>в порядке вылета</div>';
+    return;
+  }
+
+  eliminated.forEach((e) => {
+    const row = document.createElement('div');
+    row.className = 'elim-row';
+    row.innerHTML =
+      '<div class="elim-num">' + e.round + '</div>' +
+      '<div class="elim-name">' + escapeHtml(e.name) + '</div>' +
+      '<div class="elim-round">раунд ' + e.round + '</div>';
+    row.title = e.name;
+    elimList.appendChild(row);
+  });
+}
+
+// ===== Конфетти =====
+function launchConfetti(big) {
+  const colors = big
+    ? ['#f5c542', '#e8e8ea', '#ffd763', '#ffffff', '#b8b8c0']
+    : ['#ff6b6b', '#8a8a94', '#5a5a64', '#4a4a52'];
+  const count = big ? 100 : 30;
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = (window.innerWidth / 2 - 100 + Math.random() * 200) + 'px';
+    c.style.top = (window.innerHeight / 3) + 'px';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animation = 'confettiFall ' + (1.4 + Math.random() * 1.6) + 's ease-in forwards';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3200);
+  }
+}
+
+// ===== Панель: участники =====
+function renderList() {
+  itemsList.innerHTML = '';
+  counterEl.textContent = 'В игре: ' + activeItems.length;
+
+  if (activeItems.length === 0 && eliminated.length === 0) {
+    itemsList.innerHTML = '<div class="empty-msg">Список пуст. Добавьте хотя бы двух участников.</div>';
+    return;
+  }
+
+  activeItems.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.innerHTML = '<div class="item-name"><span class="item-dot" style="display:inline-block;width:10px;height:10px;' +
+      'border-radius:3px;background:' + sectorColor(i, activeItems.length) + ';' +
+      'border:1px solid #55555e;margin-right:9px"></span>' + escapeHtml(item) + '</div>';
+
+    const del = document.createElement('button');
+    del.className = 'del-btn';
+    del.textContent = '✕';
+    del.title = 'Удалить';
+    del.addEventListener('click', () => {
+      activeItems.splice(i, 1);
+      lastTickSector = -1;
+      renderList();
+      renderApiList();
+    });
+    row.appendChild(del);
+    row.title = item;
+    itemsList.appendChild(row);
+  });
+
+  updateButtons();
+}
+
+function updateButtons() {
+  const busy = activeItems.length <= 1;
+  spinBtn.disabled = busy || autoMode || resultPending;
+  spinBtn.textContent = (mode === 'win') ? 'КРУТИТЬ ЗА ПОБЕДУ' : 'КРУТИТЬ';
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function addItem() {
+  const value = itemInput.value.trim();
+  if (!value) return;
+  activeItems.push(value);
+  defaultItems.push(value);
+  itemInput.value = '';
+  renderList();
+  renderApiList();
+}
+
+function reset() {
+  if (autoMode) stopAutoMode(false);
+  if (pendingStop) {
+    clearTimeout(pendingStop);
+    pendingStop = null;
+  }
+  resultPending = false;
+  activeItems = [...defaultItems];
+  eliminated = [];
+  round = 0;
+  resultEl.innerHTML = '';
+  winnerBanner.innerHTML = '';
+  winnerBanner.title = '';
+  winnerBanner.classList.remove('show');
+  renderList();
+  renderElimList();
+  renderApiList();
+}
+
+// ===== Авто-режим (только для режима "На вылет") =====
+function startAutoMode() {
+  if (mode !== 'elim' || spinning || resultPending || activeItems.length <= 1) return;
+  autoMode = true;
+  autoBtn.textContent = '■ СТОП';
+  autoBtn.classList.add('active');
+  spinBtn.disabled = true;
+  resetBtn.disabled = true;
+  spin();
+}
+
+function stopAutoMode(byUser = true) {
+  autoMode = false;
+  clearTimeout(autoTimer);
+  autoTimer = null;
+  autoBtn.textContent = '⚡ АВТО ДО ПОБЕДЫ';
+  autoBtn.classList.remove('active');
+  spinBtn.disabled = activeItems.length <= 1;
+  resetBtn.disabled = false;
+}
+
+function toggleAutoMode() {
+  if (autoMode) stopAutoMode(true);
+  else startAutoMode();
+}
+
+addBtn.addEventListener('click', addItem);
+itemInput.addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+spinBtn.addEventListener('click', spin);
+autoBtn.addEventListener('click', toggleAutoMode);
+resetBtn.addEventListener('click', reset);
+
+// ===== Старт =====
+applyMode();
+renderList();
+renderElimList();
+animate();
+loadGuildPlayers(); // тянем список гильдии сразу при открытии через Live Server
+</script>
 </body>
 </html>
