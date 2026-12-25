@@ -834,6 +834,33 @@ const TAU = Math.PI * 2;
 const FRICTION_ELIM = 0.985;
 const FRICTION_WIN  = 0.9885;
 
+// ===== Нормализация ников (общая для OCR-коррекции и проверки дублей) =====
+// Двойники кириллица→латиница, нижний регистр, без пробелов:
+// «Рig», «pig» и «Pig» сравниваются одинаково
+const CYR_TO_LAT_MAP = { 'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k',
+  'м':'m','н':'h','в':'b','т':'t','д':'d','ф':'f','и':'u','ш':'w','ь':'b','ы':'y' };
+
+function normalizeNick(s) {
+  return [...s.toLowerCase()].map(c => CYR_TO_LAT_MAP[c] || c).join('').replace(/\s+/g, '');
+}
+
+// Поиск участника без учёта регистра (и кириллических двойников).
+// Возвращает уже существующий ник в его оригинальном написании или undefined.
+function findExisting(name) {
+  const n = normalizeNick(name);
+  return activeItems.find(item => normalizeNick(item) === n);
+}
+
+// Единая точка добавления участника: дубли (даже в другом регистре) не проходят.
+// Возвращает: сам ник, если добавили; существующий ник, если он уже в списке.
+function addPlayer(name) {
+  const existing = findExisting(name);
+  if (existing) return existing;
+  activeItems.push(name);
+  defaultItems.push(name);
+  return name;
+}
+
 // ===== API: игроки гильдии ЕХР с ruru.gg =====
 const GUILD_API_URL = 'https://ruru.gg/api/guilds/BIdQUtl0PNf';
 
@@ -905,7 +932,7 @@ function renderApiList() {
   }
 
   shown.forEach(name => {
-    const already = activeItems.includes(name);
+    const already = !!findExisting(name);
     const row = document.createElement('div');
     row.className = 'api-row';
     row.title = name;
@@ -931,18 +958,16 @@ function renderApiList() {
 }
 
 function addFromApi(name) {
-  if (activeItems.includes(name)) return;
-  activeItems.push(name);
-  defaultItems.push(name);
+  if (findExisting(name)) return;
+  addPlayer(name);
   renderList();
 }
 
 function addAllFromApi() {
   let added = 0;
   for (const name of allPlayers) {
-    if (activeItems.includes(name)) continue;
-    activeItems.push(name);
-    defaultItems.push(name);
+    if (findExisting(name)) continue;
+    addPlayer(name);
     added++;
   }
   renderList();
@@ -1010,15 +1035,6 @@ function isGarbage(s) {
 const ALIAS = { 'Frs': 'Fps' };
 
 // ===== Нечёткая сверка ников с эталонным списком из API =====
-
-// Нормализация для сравнения: двойники латиницы↔кириллицы к латинице,
-// нижний регистр, без пробелов — так «Рig» и «Pig» сравниваются одинаково
-const CYR_TO_LAT_MAP = { 'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k',
-  'м':'m','н':'h','в':'b','т':'t','д':'d','ф':'f','и':'u','ш':'w','ь':'b','ы':'y' };
-
-function normalizeNick(s) {
-  return [...s.toLowerCase()].map(c => CYR_TO_LAT_MAP[c] || c).join('').replace(/\s+/g, '');
-}
 
 // Расстояние Левенштейна: сколько односимвольных правок превратит a в b
 function levenshtein(a, b) {
@@ -1213,9 +1229,8 @@ async function handlePhotoFile(file) {
         const corrected = matchAgainstApi(n) || n;
         if (corrected !== n) { fixed++; corrections.push(n + ' → ' + corrected); }
 
-        if (!activeItems.includes(corrected)) {
-          activeItems.push(corrected);
-          defaultItems.push(corrected);
+        if (!findExisting(corrected)) {
+          addPlayer(corrected);
           added++;
         }
       }
@@ -1569,8 +1584,16 @@ function escapeHtml(s) {
 function addItem() {
   const value = itemInput.value.trim();
   if (!value) return;
-  activeItems.push(value);
-  defaultItems.push(value);
+  const existing = findExisting(value);
+  if (existing) {
+    // Такой игрок уже есть (даже в другом регистре) —
+    // подставляем каноничное написание в поле
+    if (existing !== value) {
+      itemInput.value = existing;
+    }
+    return;
+  }
+  addPlayer(value);
   itemInput.value = '';
   renderList();
   renderApiList();
