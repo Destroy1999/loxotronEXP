@@ -448,7 +448,7 @@
   #addAllBtn:hover:not(:disabled) { background: rgba(245,197,66,0.1); border-color: #f5c542; }
   #addAllBtn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  /* ===== Блок распознавания с фото ===== */
+  /* ===== Кнопки OCR-блока и очистки ===== */
   .photo-btn {
     width: 100%;
     padding: 9px 0;
@@ -465,6 +465,15 @@
   }
   .photo-btn:hover:not(:disabled) { background: #f5c542; color: #141416; }
   .photo-btn:disabled { opacity: 0.45; cursor: wait; }
+
+  #clearItemsBtn {
+    background: rgba(255,107,107,0.12);
+    border-color: rgba(255,107,107,0.4);
+    color: #ff6b6b;
+  }
+  #clearItemsBtn:hover:not(:disabled) { background: #ff6b6b; color: #141416; }
+  #clearItemsBtn:disabled { opacity: 0.45; cursor: wait; }
+
   #ocrStatus {
     font-size: 12px;
     color: #6a6a74;
@@ -673,7 +682,7 @@
 </head>
 <body>
 
-<div class="app">
+<div class="app" id="fortuna">
   <!-- Левая панель: выбывшие по очереди -->
   <div class="eliminated-panel">
     <h2>💀 Выбывшие</h2>
@@ -739,6 +748,9 @@
       <button id="addBtn" title="Добавить">+</button>
     </div>
     <div class="items-list" id="itemsList"></div>
+
+    <!-- Кнопка очистки списка участников -->
+    <button id="clearItemsBtn" class="photo-btn">🗑️ Очистить список участников</button>
 
     <!-- OCR: фото → ники в участники (с автокоррекцией по списку ГИ) -->
     <input type="file" id="ocrFile" accept="image/*" hidden>
@@ -812,10 +824,11 @@ const apiSearch = document.getElementById('apiSearch');
 const reloadApiBtn = document.getElementById('reloadApiBtn');
 const addAllBtn = document.getElementById('addAllBtn');
 
-// Элементы OCR-блока
+// Элементы OCR-блока и очистки
 const photoBtn = document.getElementById('photoBtn');
 const ocrFile = document.getElementById('ocrFile');
 const ocrStatus = document.getElementById('ocrStatus');
+const clearItemsBtn = document.getElementById('clearItemsBtn');
 
 let rotation = 0;
 let spinning = false;
@@ -869,17 +882,18 @@ const GUILD_API_URL = 'https://ruru.gg/api/guilds/BIdQUtl0PNf';
 let allPlayers = [];
 let apiLoading = false;
 
-// Берём ТОЛЬКО json.members[].name, отсекая тех, у кого stale === true
-// Сортировка: сначала кириллица А-Я, потом латиница A-Z
+// Сортировка: сначала кириллица А-Я, потом латиница A-Z,
+// в самом конце — ники, начинающиеся с цифр и прочих символов
 function compareNicks(a, b) {
   const chA = a.charAt(0).toLowerCase();
   const chB = b.charAt(0).toLowerCase();
-  const cyrA = /[\u0400-\u04FF]/.test(chA); // буквы кириллицы (включая Ё)
+  const cyrA = /[\u0400-\u04FF]/.test(chA);
   const cyrB = /[\u0400-\u04FF]/.test(chB);
   if (cyrA !== cyrB) return cyrA ? -1 : 1;
   return chA.localeCompare(chB, 'ru');
 }
 
+// Берём ТОЛЬКО json.members[].name, отсекая тех, у кого stale === true
 function extractNamesRuru(payload) {
   if (!payload || !Array.isArray(payload.members)) return [];
 
@@ -995,6 +1009,36 @@ function addAllFromApi() {
 apiSearch.addEventListener('input', renderApiList);
 reloadApiBtn.addEventListener('click', loadGuildPlayers);
 addAllBtn.addEventListener('click', addAllFromApi);
+
+// ===== Очистка списка участников =====
+function clearItems() {
+  if (activeItems.length === 0 && eliminated.length === 0) return;
+  if (!confirm('Очистить весь список участников?\nВыбывшие и раунды тоже сбросятся.')) return;
+
+  if (autoMode) stopAutoMode(false);
+  if (pendingStop) {
+    clearTimeout(pendingStop);
+    pendingStop = null;
+  }
+  resultPending = false;
+
+  activeItems = [];
+  defaultItems = [];
+  eliminated = [];
+  round = 0;
+  lastTickSector = -1;
+
+  resultEl.innerHTML = '';
+  winnerBanner.innerHTML = '';
+  winnerBanner.title = '';
+  winnerBanner.classList.remove('show');
+
+  renderList();
+  renderElimList();
+  renderApiList();
+}
+
+clearItemsBtn.addEventListener('click', clearItems);
 
 // ===== OCR: ники с фото → участники =====
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm';
@@ -1702,8 +1746,6 @@ resetBtn.addEventListener('click', reset);
     style.remove();
   };
 })();
-
- 
 
 // ===== Старт =====
 applyMode();
