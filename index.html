@@ -1323,7 +1323,7 @@ function drawWheel() {
     ctx.fillStyle = '#6a6a74';
     ctx.font = '30px Segoe UI';
     ctx.textAlign = 'center';
-    ctx.fillText('Добавьте участников →', cx, cy + 90);
+    ctx.fillText('Добавьте участников →', cx, cy - 400);
     return;
   }
 
@@ -1649,6 +1649,48 @@ itemInput.addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); }
 spinBtn.addEventListener('click', spin);
 autoBtn.addEventListener('click', toggleAutoMode);
 resetBtn.addEventListener('click', reset);
+
+// Снегопад
+(function() {
+  // контейнер поверх всего сайта
+  var snowContainer = document.createElement('div');
+  snowContainer.id = '__snow-container';
+  snowContainer.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:2147483647;overflow:hidden;';
+  document.body.appendChild(snowContainer);
+
+  // стили анимации
+  var style = document.createElement('style');
+  style.textContent = '@keyframes __snowfall { from { transform: translateY(-5vh) rotate(0deg); } to { transform: translateY(105vh) rotate(360deg); } }';
+  document.head.appendChild(style);
+
+  // снежинки
+  var count = 100; // количество снежинок
+  for (var i = 0; i < count; i++) {
+    var flake = document.createElement('div');
+    flake.textContent = '\u2744'; // символ ❄
+    var size = Math.random() * 12 + 8;           // размер 8–20px
+    var dur = Math.random() * 5 + 3;             // время падения 3–8 сек
+    var left = Math.random() * 100;              // стартовая позиция слева
+    var delay = -Math.random() * 8;              // чтобы снег шёл сразу
+    flake.style.cssText =
+      'position:absolute;top:-5vh;color:#fff;pointer-events:none;' +
+      'font-size:' + size + 'px;' +
+      'opacity:' + (Math.random() * 0.5 + 0.5) + ';' +
+      'left:' + left + 'vw;' +
+      'animation:__snowfall ' + dur + 's linear infinite;' +
+      'animation-delay:' + delay + 's;' +
+      'will-change:transform;';
+    snowContainer.appendChild(flake);
+  }
+
+  console.log('❄ Снег запущен! Убрать: snowStop()');
+  window.snowStop = function() {
+    snowContainer.remove();
+    style.remove();
+  };
+})();
+
+ 
 
 // ===== Старт =====
 applyMode();
