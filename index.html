@@ -738,10 +738,10 @@
     </div>
     <div class="items-list" id="itemsList"></div>
 
-    <!-- OCR: фото → ники в участники -->
+    <!-- OCR: фото → ники в участники (с автокоррекцией по списку ГИ) -->
     <input type="file" id="ocrFile" accept="image/*" hidden>
     <button id="photoBtn" class="photo-btn">📷 Выбрать фото</button>
-    <div id="ocrStatus">Скриншот со списком игроков → ники в участники.<br>Можно также вставить фото через Ctrl+V.</div>
+    <div id="ocrStatus">Скриншот со списком игроков → ники в участники.<br>Можно вставить фото через Ctrl+V.<br>Опечатки правятся по списку гильдии.</div>
   </div>
 
   <!-- Панель: игроки гильдии из API ruru.gg -->
@@ -1009,6 +1009,69 @@ function isGarbage(s) {
 // Типовые опечатки движка
 const ALIAS = { 'Frs': 'Fps' };
 
+// ===== Нечёткая сверка ников с эталонным списком из API =====
+
+// Нормализация для сравнения: двойники латиницы↔кириллицы к латинице,
+// нижний регистр, без пробелов — так «Рig» и «Pig» сравниваются одинаково
+const CYR_TO_LAT_MAP = { 'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k',
+  'м':'m','н':'h','в':'b','т':'t','д':'d','ф':'f','и':'u','ш':'w','ь':'b','ы':'y' };
+
+function normalizeNick(s) {
+  return [...s.toLowerCase()].map(c => CYR_TO_LAT_MAP[c] || c).join('').replace(/\s+/g, '');
+}
+
+// Расстояние Левенштейна: сколько односимвольных правок превратит a в b
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Ищем лучший эталонный ник под распознанную строку.
+// Возвращает исправленный ник или null, если похожего нет.
+function matchAgainstApi(raw) {
+  if (!allPlayers.length) return null; // API не загружен — сверять не с чем
+
+  const norm = normalizeNick(raw);
+  if (!norm) return null;
+
+  let best = null;
+  let bestDist = Infinity;
+
+  for (const ref of allPlayers) {
+    const refNorm = normalizeNick(ref);
+
+    // Точное совпадение (после нормализации) — забираем сразу
+    if (norm === refNorm) return ref;
+
+    const dist = levenshtein(norm, refNorm);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = ref;
+    }
+  }
+
+  // Допускаем правку, если ошибок мало относительно длины ника:
+  // до 3 символов для коротких ников, до ~15% длины — для длинных
+  const maxDist = Math.max(1, Math.min(3, Math.floor(norm.length * 0.15) + 1));
+  if (best && bestDist <= maxDist) return best;
+
+  return null; // на эталон не похоже — оставляем как распозналось
+}
+
 // Сборка несжатого tar из файлов Hugging Face (SDK ждёт именно tar)
 function tarEntry(name, data) {
   const h = new Uint8Array(512);
@@ -1142,17 +1205,27 @@ async function handlePhotoFile(file) {
     if (nicks.length === 0) {
       ocrMsg('Ников на фото не нашлось. Попробуйте более чёткий скриншот.', 'err');
     } else {
-      let added = 0;
+      let added = 0, fixed = 0;
+      const corrections = [];
+
       for (const n of nicks) {
-        if (!activeItems.includes(n)) {
-          activeItems.push(n);
-          defaultItems.push(n);
+        // Сверяем с эталонным списком из API и правим опечатки
+        const corrected = matchAgainstApi(n) || n;
+        if (corrected !== n) { fixed++; corrections.push(n + ' → ' + corrected); }
+
+        if (!activeItems.includes(corrected)) {
+          activeItems.push(corrected);
+          defaultItems.push(corrected);
           added++;
         }
       }
       renderList();
       renderApiList();
-      ocrMsg('Распознано ников: ' + nicks.length + ', добавлено в участники: ' + added, 'ok');
+
+      let msg = 'Распознано ников: ' + nicks.length + ', добавлено в участники: ' + added;
+      if (fixed > 0) msg += ' | Исправлено по списку ГИ: ' + fixed;
+      ocrMsg(msg, 'ok');
+      if (corrections.length) console.log('Правки OCR:', corrections.join(', '));
     }
   } catch (e) {
     ocrMsg('Ошибка: ' + e.message, 'err');
