@@ -470,6 +470,7 @@
     background: rgba(255,107,107,0.12);
     border-color: rgba(255,107,107,0.4);
     color: #ff6b6b;
+    display: none;
   }
   #clearItemsBtn:hover:not(:disabled) { background: #ff6b6b; color: #141416; }
   #clearItemsBtn:disabled { opacity: 0.45; cursor: wait; }
@@ -1595,7 +1596,7 @@ function launchConfetti(big) {
 function renderList() {
   itemsList.innerHTML = '';
   counterEl.textContent = 'В игре: ' + activeItems.length;
-
+  clearItemsBtn.style.display = activeItems.length > 0 ? '' : 'none';
   if (activeItems.length === 0 && eliminated.length === 0) {
     itemsList.innerHTML = '<div class="empty-msg">Список пуст. Добавьте хотя бы двух участников.</div>';
     return;
