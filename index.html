@@ -1596,7 +1596,7 @@ function launchConfetti(big) {
 function renderList() {
   itemsList.innerHTML = '';
   counterEl.textContent = 'В игре: ' + activeItems.length;
-  clearItemsBtn.style.display = activeItems.length > 0 ? '' : 'none';
+  clearItemsBtn.style.display = activeItems.length > 0 ? 'block' : 'none';
   if (activeItems.length === 0 && eliminated.length === 0) {
     itemsList.innerHTML = '<div class="empty-msg">Список пуст. Добавьте хотя бы двух участников.</div>';
     return;
