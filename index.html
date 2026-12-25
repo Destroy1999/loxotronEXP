@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЕХР — Guild Parser</title>
+<style>
+body {
+    background: #111827;
+    color: #eee;
+    font-family: Arial, sans-serif;
+    padding: 25px;
+}
+h2 { color: #60a5fa; }
+button {
+    padding: 12px 20px;
+    background: #2563eb;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+#status { margin: 18px 0; color: #fbbf24; }
+table { width: 100%; border-collapse: collapse; }
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #374151;
+    text-align: left;
+}
+th { color: #60a5fa; }
+</style>
+</head>
+<body>
+
+<h2>Гильдия ЕХР — Фесаникс</h2>
+
+<button id="loadBtn" onclick="loadGuild()">Загрузить ники</button>
+<div id="status">Ожидание...</div>
+
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Никнейм</th>
+<th>Уровень</th>
+<th>GS</th>
+</tr>
+</thead>
+<tbody id="players"></tbody>
+</table>
+
+<script>
+const API =
+"https://ruru.gg/api/guilds/BIdQUtl0PNf";
+
+async function loadGuild() {
+    const status = document.getElementById("status");
+    const tbody = document.getElementById("players");
+    const button = document.getElementById("loadBtn");
+
+    button.disabled = true;
+    status.textContent = "Запрашиваем API...";
+    tbody.innerHTML = "";
+
+    try {
+        const response = await fetch(API, {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const json = await response.json();
+
+        console.log("API JSON:", json);
+
+        // Показываем структуру ответа,
+        // чтобы определить точный путь к участникам.
+        const data = json.data ?? json;
+
+        let members =
+            data.members ??
+            data.characters ??
+            data.guild?.members ??
+            [];
+
+        if (!Array.isArray(members)) {
+            throw new Error(
+                "Массив участников не найден. Посмотри API JSON в Console."
+            );
+        }
+
+        members.forEach((player, index) => {
+            const tr = document.createElement("tr");
+
+            const values = [
+                index + 1,
+                player.name ?? player.nickname ?? player.character?.name ?? "—",
+                player.level ?? "—",
+                player.gear_score ?? player.gearScore ?? "—"
+            ];
+
+            values.forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = value;
+                tr.appendChild(td);
+            });
+
+            tbody.appendChild(tr);
+        });
+
+        status.textContent =
+            "Участников получено: " + members.length;
+
+    } catch (error) {
+        console.error(error);
+
+        status.textContent =
+            "Ошибка: " + error.message +
+            " (если CORS — браузер блокирует запрос)";
+    } finally {
+        button.disabled = false;
+    }
+}
+</script>
+
+</body>
+</html>
